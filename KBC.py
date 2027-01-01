@@ -20,10 +20,12 @@ opt_btns = []
 data = loadData()
 random.shuffle(data)
 
-loading_check = [False, False, False]
-#                qzpage lbpage rspage
-
 root = Tk()
+sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+gap = sh // 40  # spacing now depends on screen size
+if sw > sh:  # computer (wide screen). A phone in portrait fills the screen by itself
+    w, h = min(1000, sw - 80), min(720, sh - 100)
+    root.geometry(f"{w}x{h}+{(sw - w) // 2}+{max((sh - h) // 2 - 30, 0)}")
 # change these into global variables !!!!!
 i = IntVar() # Question index 
 i.set(0)
@@ -42,6 +44,11 @@ answered.set(False)
 
 
 # functions
+def make_button(parent, text, command, width=12):
+    '''One look for every button. width is in characters, so it scales on a phone too'''
+    return Button(parent, text=text, command=command, width=width, bg=color2, activebackground=color3,
+                  font=("Arial", 12, "bold"), relief="flat", bd=0, pady=8, cursor="hand2")
+
 def calculate_round():
     num_q = len(data)
     num_plr = len(players)
@@ -82,120 +89,96 @@ def show_color(g, r=None):
         opt_btns[3].config(bg=color5)
 
     
-def get_winners():
-    winners = []
-    for i in range(len(players)):
-            if players[i].score == players[0].score:
-                winners.append(players[i])
-            else:
-                break
-    return winners
+def clear(page):
+    for widget in page.winfo_children():
+        widget.destroy()
 
-def show_winner():
-    if players[0].score != players[1].score:
-        l = Label(rspage, text=f"{players[0].name} won the game with {players[0].score} points.", font="Arial 12", bg=color1)
-        l.pack(pady=100)
+def auto_wrap(label):
+    '''Re-wraps the text whenever the label's width changes'''
+    label.bind("<Configure>", lambda e: label.config(wraplength=e.width - 2 * int(str(label.cget("padx"))) - 10))
+
+def show_winner(box):
+    winners = [p for p in players if p.score == players[0].score]
+    if len(winners) == 1:
+        Label(box, text=f"{winners[0].name} won the game with {winners[0].score} points.", font="Arial 12", bg=color1).pack()
     else:
-        l1 = Label(rspage, text="Winners are:", font="Arial 14", bg=color1)
-        l1.pack(pady=100)
-        winners = get_winners()
+        Label(box, text="Winners are:", font="Arial 14", bg=color1).pack(pady=gap)
         for player in winners:
-            l2 = Label(rspage, text=f"{player.name} with {player.score} points.", wraplength=800, font="Arial 12", bg=color1)
-            l2.pack()
-    
+            Label(box, text=f"{player.name} with {player.score} points.", font="Arial 12", bg=color1).pack()
+
 def load_rspage():
-    loading_check[2] = True
+    clear(rspage)
     sort(players)
-    show_winner()
-    restart_btn = Button(rspage, text="Restart Game",       bg=color2, height=2, command=restart)
-    restart_btn.pack(side='bottom', pady=200)
+    box = Frame(rspage, bg=color1)
+    box.pack(expand=True)
+    show_winner(box)
+    make_button(box, "Restart Game", restart, 16).pack(pady=gap * 2)
 
 def load_qzpage():
-    loading_check[0] = True
-    qz_frame1 = Frame(qzpage, bg=color4)
-    qz_frame1.pack(fill="x", padx=70, pady=70)
+    box = Frame(qzpage, bg=color4)
+    box.pack(expand=True, fill="x", padx=gap * 2)
 
-    q_label1 = Label(qz_frame1, text=f"{players[pi.get()].name}'s Question", font=("Arial", 14, "bold"), bg=color4)
-    q_labels.append(q_label1)
-    q_label1.pack(side="top", anchor="nw")
-    q_label2 = Label(qz_frame1, text=data[i.get()]['q'], bg=color3, font=("Arial", 9), wraplength=900, justify='left', padx=30, pady=20)
-    q_labels.append(q_label2)
-    q_label2.pack(side="top", anchor="sw", pady=30, padx=10)
+    q_label1 = Label(box, font=("Arial", 14, "bold"), bg=color4)
+    q_label1.pack(anchor="w")
+    q_label2 = Label(box, bg=color3, font=("Arial", 10), wraplength=sw // 2, justify="left", padx=30, pady=gap // 2)
+    q_label2.pack(fill="x", pady=gap)
+    auto_wrap(q_label2)
+    q_labels.extend([q_label1, q_label2])
 
-    opt_label1 = Label(qz_frame1, text="Options", font=("Arial", 14, "bold"), bg=color4)
-    opt_label1.pack(side="top", anchor="sw")
-    opt_frame = Label(qz_frame1, bg=color3)
-    opt_frame.pack(side="bottom", anchor="sw", fill='x')
+    Label(box, text="Options", font=("Arial", 14, "bold"), bg=color4).pack(anchor="w")
+    for _ in range(4):
+        label = Label(box, font=("Arial", 10), bg=color3, wraplength=sw // 2, justify="left", padx=30, pady=gap // 3)
+        label.pack(fill="x")
+        auto_wrap(label)
+        opt_labels.append(label)
 
-    opt_label_a = Label(opt_frame, text=f"(a) {data[i.get()]['opt'][0]}", font=("Arial", 9), bg=color3, wraplength=950, justify='left', padx=30, pady=20)
-    opt_labels.append(opt_label_a)
-    opt_label_a.pack(side="top", anchor="nw", fill='x')
-    opt_label_b = Label(opt_frame, text=f"(b) {data[i.get()]['opt'][1]}", font=("Arial", 9), bg=color3, wraplength=950, justify='left', padx=30, pady=20)
-    opt_labels.append(opt_label_b)
-    opt_label_b.pack(side="top", anchor="nw", fill='x')
-    opt_label_c = Label(opt_frame, text=f"(c) {data[i.get()]['opt'][2]}", font=("Arial", 9), bg=color3, wraplength=950, justify='left', padx=30, pady=20)
-    opt_labels.append(opt_label_c)
-    opt_label_c.pack(side="top", anchor="nw", fill='x')
-    opt_label_d = Label(opt_frame, text=f"(d) {data[i.get()]['opt'][3]}", font=("Arial", 9), bg=color3, wraplength=950, justify='left', padx=20, pady=20)
-    opt_labels.append(opt_label_d)
-    opt_label_d.pack(side="top", anchor="nw", fill='x')
-
-    qz_frame2 = Frame(qzpage, bg=color4)
-    qz_frame2.pack()
-
-    
-    options = ["a", "b", "c", "d"]
-
-    for j, temp in enumerate(options):
-        btn = Button(qz_frame2, text=temp, font=("Arial", 10), padx=70, bg=color3, command=lambda t=temp: check_ans(t))
-        btn.grid(row=0, column=j, sticky="nsew", padx=40)
+    btn_row = Frame(box, bg=color4)
+    btn_row.pack(fill="x", pady=gap)
+    for j, temp in enumerate("abcd"):
+        btn_row.grid_columnconfigure(j, weight=1, uniform="ans")
+        btn = make_button(btn_row, temp.upper(), lambda t=temp: check_ans(t), 3)
+        # outer buttons line up with the edges of the options box
+        btn.grid(row=0, column=j, sticky="ew", padx=(0 if j == 0 else gap // 2, 0 if j == 3 else gap // 2))
         opt_btns.append(btn)
-        
-    
-    next_qs_btn = Button(qzpage, text='Next', bg=color2, command=next_question)
-    next_qs_btn.pack(pady=100)
-    
+
+    make_button(box, "Next", next_question).pack()
+    update_question()
 
 def load_lbpage():
-    loading_check[1] = True
-    lb_heading = Label(lbpage, text="List of players after elimination", font=("Arial", 14), wraplength=800, bg=color1)
-    lb_heading.pack(pady=160)
-
-    plr_list = Frame(lbpage, bg=color4)
-    plr_list.pack(fill="x", padx=50)
+    clear(lbpage)  # rebuilt every time, so scores are never old
+    box = Frame(lbpage, bg=color1)
+    box.pack(expand=True, fill="x", padx=gap * 2)
+    Label(box, text="List of players after elimination", font=("Arial", 14), bg=color1).pack(pady=gap)
+    plr_list = Frame(box, bg=color4)
+    plr_list.pack(fill="x")
     show_player_list(plr_list)
-    continue_btn = Button(lbpage, text="continue", bg=color2, command=lambda:show_frame(qzpage))
-    continue_btn.pack(pady=150)
+    make_button(box, "Continue", lambda: show_frame(qzpage)).pack(pady=gap)
 
 def show_frame(frame):
-    if frame == qzpage and not loading_check[0]:
+    if frame == qzpage and not opt_btns:
         load_qzpage()
-    elif frame == lbpage and not loading_check[1]:
+    elif frame == lbpage:
         load_lbpage()
-    elif frame == rspage and not loading_check[2]:
+    elif frame == rspage:
         load_rspage()
     frame.tkraise()
 
 def enroll():
-    name = input_name.get()
-    age = input_age.get()
-    if name.strip() != '' and age.strip().isdigit():
-        player = Player(name, int(age))
-        players.append(player)
-        tp.set(tp.get()+1)
+    name = input_name.get().strip()
+    age = input_age.get().strip()
+    # each player needs at least 3 questions
+    if name and age.isdigit() and len(players) < len(data) // 3:
+        players.append(Player(name, int(age)))
+        tp.set(len(players))
         input_name.delete(0, END)
         input_age.delete(0, END)
-    else:
-        pass
-    
-def next():
-    if len(players) >= 2:
-        enroll()
-        show_frame(qzpage)
-        calculate_round()
-    
 
-    
+def start_game():
+    enroll()  # adds the last typed name if Submit wasn't pressed
+    if len(players) >= 2:
+        calculate_round()
+        show_frame(qzpage)
+
 def check_ans(x):
     if not answered.get():
         answered.set(True)
@@ -206,32 +189,32 @@ def check_ans(x):
             show_color(data[i.get()]['a'], x)
     
 def next_question():
-    if answered.get():
-        opt_btns[0].config(bg=color3)
-        opt_btns[1].config(bg=color3)
-        opt_btns[2].config(bg=color3)
-        opt_btns[3].config(bg=color3)
-        if pi.get() >= tp.get() - 1:
-            pi.set(0)
-            if sri.get() != 2:
-                sri.set(sri.get()+1)
-            else:
-                sri.set(0)
-                if ri.get() == tr.get()-1:
-                    show_frame(rspage)
-                else:
-                    ri.set(ri.get()+1)
-                    eliminate(players)
-                    tp.set(len(players))
-                    show_frame(lbpage)
+    if not answered.get():
+        return
+    for btn in opt_btns:
+        btn.config(bg=color2)
+    answered.set(False)
+    i.set(i.get() + 1)
+    if pi.get() < tp.get() - 1:
+        pi.set(pi.get() + 1)
+    else:
+        pi.set(0)
+        if sri.get() != 2:
+            sri.set(sri.get() + 1)
         else:
-            t = pi.get()
-            pi.set(t+1)
-        t = i.get()
-        i.set(t+1)
-        answered.set(False)
-        update_question()
-    
+            sri.set(0)
+            if ri.get() >= tr.get() - 1:
+                show_frame(rspage)
+                return
+            ri.set(ri.get() + 1)
+            eliminate(players)
+            tp.set(len(players))
+            if i.get() + 3 * len(players) > len(data):  # not enough questions left
+                show_frame(rspage)
+                return
+            show_frame(lbpage)
+    update_question()
+
 def get_player_list(plr_list):
     list_of_players = []
     list_of_scores = []
@@ -255,14 +238,17 @@ def show_player_list(plr_list):
         scr[i].grid(row=i+1, column=1, sticky="nsew", padx=8, pady=5)
         
 def restart():
+    players.clear()
+    q_labels.clear()
+    opt_labels.clear()
+    opt_btns.clear()
+    clear(qzpage)
+    for var in (i, pi, tp, ri, sri):
+        var.set(0)
+    answered.set(False)
+    random.shuffle(data)
     show_frame(erpage)
-    players.clear() 
-    i.set(0)
-    pi.set(0)
-    tp.set(0)
-    ri.set(0)
-    sri.set(0)
-                
+
 root.title("KBC")
 container = Frame(root, bg="red")
 container.pack(expand=True, fill="both")
@@ -274,25 +260,26 @@ container.grid_columnconfigure(0, weight=1)
 hmpage = Frame(container, bg=color1)
 hmpage.grid(row=0, column=0, sticky="nsew")
 
-hm_heading = Label(hmpage, text="KBC", bg=color1, font="Arial 34 bold").pack(pady=380)
-
-start_btn = Button(hmpage, text="start", height=2, width=5, bg=color2, command=lambda:show_frame(erpage), relief="groove")
-start_btn.pack(pady=500)
+hm_box = Frame(hmpage, bg=color1)
+hm_box.pack(expand=True)
+Label(hm_box, text="KBC", bg=color1, font="Arial 34 bold").pack(pady=gap * 3)
+make_button(hm_box, "Start", lambda: show_frame(erpage), 16).pack(pady=gap * 3)
 
 
 # Enrollment page
 erpage = Frame(container, bg=color1)
 erpage.grid(row=0, column=0, sticky="nsew")
 
-er_frame1 = Frame(erpage, bg=color1)
-er_frame1.pack(fill="x")
-back_btn = Button(er_frame1, text="←", bg=color1, command=lambda:show_frame(hmpage), relief="solid")
-back_btn.pack(anchor="nw", padx=50, pady=70)
-er_heading = Label(er_frame1, text="Candidates are requested to enroll their names below.", bg=color1, font="Arial 12", wraplength=900)
-er_heading.pack()
+back_btn = Button(erpage, text="←", bg=color1, command=lambda: show_frame(hmpage), relief="solid")
+back_btn.place(x=gap, y=gap)
+er_box = Frame(erpage, bg=color1)
+er_box.pack(expand=True, fill="x")
+er_heading = Label(er_box, text="Candidates are requested to enroll their names below.", bg=color1, font="Arial 12", wraplength=sw // 2)
+er_heading.pack(fill="x")
+auto_wrap(er_heading)
 
-er_frame2 = Frame(erpage, bg=color1)
-er_frame2.pack(anchor="center", pady=30)
+er_frame2 = Frame(er_box, bg=color1)
+er_frame2.pack(pady=gap)
 
 label_name = Label(er_frame2, text="Name: ", bg=color1)
 label_name.grid(row=0, column=0, sticky="nsew", padx=5, pady=5)
@@ -304,12 +291,10 @@ label_age.grid(row=1, column=0, sticky="nsew", padx=5, pady=5)
 input_age = Entry(er_frame2)
 input_age.grid(row=1, column=1, sticky="nsew", padx=5, pady=5)
 
-er_frame3 = Frame(erpage, bg=color1)
-er_frame3.pack(anchor="center", fill="x", padx=100, pady=50)
-submit_btn = Button(er_frame3, text="Submit", bg=color2,command=lambda:enroll())
-submit_btn.pack(side="left")
-next_page_btn = Button(er_frame3, text="Next", bg=color2, command=next)
-next_page_btn.pack(side="right")
+er_frame3 = Frame(er_box, bg=color1)
+er_frame3.pack(pady=gap)
+make_button(er_frame3, "Submit", enroll).pack(side="left", padx=gap // 2)
+make_button(er_frame3, "Next", start_game).pack(side="left", padx=gap // 2)
 
 # Quiz page
 qzpage = Frame(container, bg=color4)
@@ -322,7 +307,7 @@ lbpage.grid(row=0, column=0, sticky="nsew")
 
 
 # Result page
-rspage = Frame(container, bg=color1, pady=300)
+rspage = Frame(container, bg=color1)
 rspage.grid(row=0, column=0, sticky="nsew")
 
 

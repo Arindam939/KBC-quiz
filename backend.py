@@ -1,13 +1,12 @@
-##  KBC
-
 from math import floor
 import csv
 import ast
+import os
 
 i = 0  # index of question
 
 def loadData():
-    filename = "kbc_database.csv"
+    filename = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kbc_database.csv")
     fieldnames = ['q', 'opt', 'a']
     data = []
     
